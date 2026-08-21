@@ -1,0 +1,57 @@
+﻿{
+    "schema_version":  1,
+    "tool":  "verify-ffv1-vulkan",
+    "generated_at":  "2026-08-21T16:53:17Z",
+    "ffmpeg":  {
+                   "version":  "ffmpeg version n9.0.1-6-g9d4ca21220-20260821 Copyright (c) 2000-2026 the FFmpeg developers",
+                   "configuration":  "configuration: --prefix=/ffbuild/prefix --pkg-config-flags=--static --pkg-config=pkg-config --cross-prefix=x86_64-w64-mingw32- --arch=x86_64 --target-os=mingw32 --enable-gpl --enable-version3 --disable-debug --enable-shared --disable-static --disable-w32threads --enable-pthreads --enable-iconv --enable-zlib --enable-libxml2 --enable-libvmaf --enable-fontconfig --enable-libharfbuzz --enable-libfreetype --enable-libfribidi --enable-vulkan --enable-libvorbis --disable-libxcb --disable-xlib --disable-libpulse --enable-gmp --enable-lzma --enable-liblcevc-dec --enable-opencl --enable-amf --enable-libaom --enable-libaribb24 --enable-avisynth --enable-chromaprint --enable-libdav1d --enable-libdavs2 --enable-libdvdread --enable-libdvdnav --disable-libfdk-aac --enable-ffnvcodec --enable-cuda-llvm --enable-frei0r --enable-libgme --enable-libkvazaar --enable-libaribcaption --enable-libass --enable-libbluray --enable-libjxl --enable-libmp3lame --enable-libopus --enable-libplacebo --enable-librist --enable-libssh --enable-libtheora --enable-libvpx --enable-libwebp --enable-libzmq --enable-lv2 --enable-libvpl --enable-openal --enable-liboapv --enable-libopencore-amrnb --enable-libopencore-amrwb --enable-libopenh264 --enable-libopenjpeg --enable-libopenmpt --enable-librav1e --enable-librubberband --enable-schannel --enable-sdl2 --enable-libsnappy --enable-libsoxr --enable-libsrt --enable-libsvtav1 --enable-libtwolame --enable-libuavs3d --disable-libdrm --enable-vaapi --enable-libvidstab --enable-libvvenc --disable-whisper --enable-libx264 --enable-libx265 --enable-libxavs2 --enable-libxvid --enable-libzimg --enable-libzvbi --extra-cflags=-DLIBTWOLAME_STATIC --extra-cxxflags= --extra-libs=-lgomp --extra-ldflags=-pthread --extra-ldexeflags= --cc=x86_64-w64-mingw32-gcc --cxx=x86_64-w64-mingw32-g++ --ar=x86_64-w64-mingw32-gcc-ar --ranlib=x86_64-w64-mingw32-gcc-ranlib --nm=x86_64-w64-mingw32-gcc-nm --extra-version=20260821"
+               },
+    "gpus":  [
+                 {
+                     "name":  "Parsec Virtual Display Adapter",
+                     "driver_version":  "0.45.0.0",
+                     "driver_date":  "2024-01-25T00:00:00Z"
+                 },
+                 {
+                     "name":  "NVIDIA GeForce RTX 3070",
+                     "driver_version":  "32.0.15.6094",
+                     "driver_date":  "2024-08-14T00:00:00Z"
+                 },
+                 {
+                     "name":  "Intel(R) UHD Graphics 630",
+                     "driver_version":  "31.0.101.2140",
+                     "driver_date":  "2025-11-05T00:00:00Z"
+                 }
+             ],
+    "os":  {
+               "caption":  "Microsoft Windows 10 Home",
+               "build":  "10.0.19045.0"
+           },
+    "verdict":  "unusable",
+    "rasters":  [
+                    {
+                        "raster":  "ntsc_sd",
+                        "size":  "720x486",
+                        "classification":  "rejected",
+                        "detail":  "[ffv1_vulkan @ 00000149c5c56200] Encoding frames with subsampling and unaligned dimensions is only supported in version 4 (-level 4)",
+                        "roundtrip":  null,
+                        "cpu_encode_ok":  true
+                    },
+                    {
+                        "raster":  "pal_sd",
+                        "size":  "720x576",
+                        "classification":  "rejected",
+                        "detail":  "[ffv1_vulkan @ 0000019112c0e680] Encoding frames with subsampling and unaligned dimensions is only supported in version 4 (-level 4)",
+                        "roundtrip":  null,
+                        "cpu_encode_ok":  true
+                    },
+                    {
+                        "raster":  "hd_1080i",
+                        "size":  "1920x1080",
+                        "classification":  "crashed",
+                        "detail":  null,
+                        "roundtrip":  null,
+                        "cpu_encode_ok":  true
+                    }
+                ]
+}

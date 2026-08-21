@@ -32,9 +32,10 @@ Measured, not assumed:
 |---|---|---|
 | `rustc` / `cargo` | **1.74.1** (Dec 2023) | Too old. Pin a current stable in PR 0. |
 | `rustup` | present, `stable-msvc` default | Update is a one-liner. |
-| FFmpeg | gyan.dev git build, 2025-06-17, `--enable-vulkan --enable-libshaderc` | Not vendored, not pinned. Violates `10-phase-1.md` §4. |
-| `ffv1_vulkan` **encoder** | **present** in that build | The Vulkan encode path is testable today. |
-| Vulkan FFV1 **decoder** | **absent** — only the CPU `ffv1` decoder is registered | See finding F5. |
+| FFmpeg | ~~gyan.dev git, 2025-06-17~~ → **pinned to `n9.0.1-6-g9d4ca21220`**, vendored at `third_party/ffmpeg/` | Done ahead of PR 0. `tools/fetch-ffmpeg.ps1`, pin in `pin.json`, record in `PINNED.md`. |
+| `ffv1_vulkan` **encoder** | present, shaders link — but **produces no file on this machine** | Finding **F6**. Blocks Gate M1. |
+| Vulkan FFV1 **decoder** | present as an **hwaccel** on the CPU `ffv1` decoder | F5 withdrawn — see below. |
+| MSYS2 | present at `C:\msys64`, **no toolchain installed** | `tools/build-ffmpeg.ps1 -CheckOnly` passes; the build path is unproven. |
 | GPUs | NVIDIA RTX 3070 (driver 32.0.15.6094), Intel UHD 630 | Dev box only. The 3070 is not the station GPU; UHD 630 lets us answer the "separate GPU for the UI" question (`00-decisions.md`, Open #2) cheaply. |
 | Vulkan runtime | `vulkan-1.dll` present | OK. |
 | DeckLink SDK | **not installed** | Blocks all of Track B. |
@@ -51,8 +52,9 @@ None of these are things Claude can do. Ordered by when they bite.
 
 | # | Prerequisite | Blocks | Owner |
 |---|---|---|---|
+| H0 | **Update the NVIDIA driver** (currently dated 2024-08-13) and re-run `tools/verify-ffv1-vulkan.ps1`. Most likely fix for finding F6's crash — cheap, and nothing else should be tried first | Gate M1 | any dev (needs reboot) |
 | H1 | `rustup update stable` | PR 0 | any dev |
-| H2 | Choose the pinned FFmpeg build (see D1) | PR 0 | engineer |
+| ~~H2~~ | ~~Choose the pinned FFmpeg build~~ — **done 2026-08-21**, pinned to `n9.0.1-6-g9d4ca21220` | — | — |
 | H3 | Install MediaInfo CLI + MediaConch CLI, and confirm they can be installed on the CI runner | PR 5, PR 9 | engineer |
 | H4 | Confirm MSVC Build Tools + cmake are installed (or install them) | PR 4 | any dev |
 | H5 | Download the Blackmagic DeckLink SDK (needs a Blackmagic account) and place it at an agreed path | PR 4 (all of Track B) | engineer |
@@ -70,7 +72,14 @@ proceeds without them.
 Four. Each has a recommendation; none should be settled by Claude alone, because each
 one is expensive to reverse.
 
-**D1 — Which FFmpeg, and built how.**
+**D1 — Which FFmpeg, and built how. — SETTLED 2026-08-21.**
+Pinned to **`n9.0.1-6-g9d4ca21220`** (BtbN mingw-w64 shared build, dated autobuild tag,
+SHA-256 verified), vendored at `third_party/ffmpeg/`. `tools/fetch-ffmpeg.ps1` installs
+it; `tools/build-ffmpeg.ps1` is the source-build fallback. Rationale and the full
+verification record are in `third_party/ffmpeg/PINNED.md`. The original analysis follows
+for the record.
+
+
 `10-phase-1.md` §4 requires a pinned, vendored build and forbids building against a
 system FFmpeg. Two options:
 
@@ -145,13 +154,40 @@ truthfully populate and **`null` for every field it cannot** — never a plausib
 This is invariant 7 (`null` is unknown, `0` is measured) applied to provenance, and it
 makes the Phase 2 gap visible in the data rather than hidden.
 
-**F5 — There is no Vulkan FFV1 decoder in the current build.**
-`10-phase-1.md` §1.2 lists "Vulkan FFV1 decode fps" as a Gate 2 measurement, and the
-design doc §1.1 asserts a Vulkan decoder exists. The installed build registers only the
-CPU `ffv1` decoder. Either FFmpeg 9.0 adds it (check during D1) or the report must emit
-`null` for that measurement — **not `0`**. Gate 1's round-trip is unaffected: decoding on
-CPU is the stronger test anyway, since it proves the Vulkan-produced bitstream is
-independently readable.
+**F5 — ~~There is no Vulkan FFV1 decoder in the current build.~~ Withdrawn, 2026-08-21.**
+This was wrong. I inferred absence from the `-decoders` listing, but Vulkan decoders are
+registered as **hwaccels on the CPU decoder**, never as separate entries — so nothing
+would ever appear there. `ffmpeg -h decoder=ffv1` reports
+`Supported hardware devices: vulkan`. The decode path exists. Gate 2 can measure it.
+
+**F6 — The FFV1 Vulkan encoder does not produce a file on the dev machine.** *(new,
+2026-08-21 — full detail in `findings/2026-08-21-ffv1-vulkan.md`)*
+Three problems, found while settling D1. The first is resolved; two are open.
+
+- The previously-installed FFmpeg (gyan.dev git, 2025-06-17) could not compile the
+  `ffv1_vulkan` shader at all. **Resolved** by pinning 9.0.1 — FFV1 Vulkan landed in
+  8.1, so that snapshot simply predated it. This was a version problem, not a missing
+  configure flag.
+- `ffv1_vulkan` **refuses any 4:2:2 raster whose luma width is not a multiple of 128**
+  (verified across eleven widths; exact correlation). 720 is not, so **`ntsc_sd` and
+  `pal_sd` cannot use the Vulkan encoder at level 3.** The `-level 4` the error message
+  suggests is experimental *and* unstandardised — using it for preservation masters
+  would be an archival defect. SD is CPU-only; design §6.8 already anticipated that SD
+  has a CPU fallback and HD does not, so the constraint lands on the tolerable side.
+- Every raster that *is* accepted then **crashes with an access violation**, HD
+  included. Most likely the GPU driver: it is dated **2024-08-13**, two years older than
+  the encoder. **Update the driver and re-run the probe before drawing any conclusion.**
+
+**F7 — Two encoding parameters in `01-…` §1 do not survive contact with the build.**
+`10-phase-1.md` §4 and `01-…` §1 both say to verify against the pinned build; this is
+what that produced. **The spec changes first, then the code** (`CLAUDE.md`).
+
+- **`-coder 1`** is a deprecated compatibility alias on the CPU encoder and **does not
+  exist on `ffv1_vulkan`** (valid: `rice=0`, `range_def=-2`, `range_tab=2`). The
+  portable spelling of the spec's stated intent — the range coder — is **`-coder 2`**.
+- **`-slices 24`** has no Vulkan equivalent: `ffv1_vulkan` takes a slice *grid* via
+  `-slices_h` / `-slices_v`. The spec already calls slice count a per-backend tuning
+  parameter; this is the concrete shape that takes.
 
 ---
 
@@ -187,12 +223,10 @@ buildable target. **Do not create `engine`, `stream-worker`, or `derivative-work
 they are later phases and `CLAUDE.md` says not to build ahead.
 
 - `rust-toolchain.toml` pinning a current stable.
-- `tools/fetch-ffmpeg.ps1`: downloads the pinned archive, verifies SHA-256, extracts to
-  `third_party/ffmpeg/` (gitignored). Headers committed under
-  `third_party/ffmpeg/include/` so the §2.5 grep works offline.
-- `third_party/ffmpeg/PINNED.md`: exact version string, URL, SHA-256, configure flags,
-  and the output of `ffmpeg -encoders | findstr ffv1`, `-h encoder=ffv1_vulkan`,
-  `-hwaccels`. This is the record `01-encoding-parameters.md` §Verify asks for.
+- ~~`tools/fetch-ffmpeg.ps1`, `third_party/ffmpeg/PINNED.md`~~ — **already landed
+  2026-08-21**, along with `tools/build-ffmpeg.ps1` (source-build fallback) and
+  `tools/verify-ffv1-vulkan.ps1` (the Gate 1 probe). PR 0 inherits them; it only needs
+  to wire the fetch script into CI and developer setup.
 - **FFI smoke test** (D1's risk): a `#[test]` that calls `avutil_version()` and
   `avcodec_find_encoder_by_name("ffv1_vulkan")` through the bindings and asserts both
   succeed. If MinGW/MSVC linking is going to be a problem, it becomes a problem here.
@@ -564,8 +598,9 @@ it now produces a schema shaped by hardware experiments rather than by the domai
 | Risk (`10-phase-1.md` §3) | Answered by | Gate | If it fails |
 |---|---|---|---|
 | `IDeckLinkMemoryAllocator` supplies Vulkan-visible buffers | PR 4 finding, PR 11 proof | M1, M3 | Extra host copy; re-derive the 8 × HD budget before PR 11 |
-| Vulkan FFV1 sustains 8 × HD realtime | PR 3, confirmed PR 12 | **M1** | The HD ceiling moves; GPU sizing and possibly the encoder choice change. Stop before PR 5 |
-| Vulkan FFV1 round-trips bit-exact | PR 1 | **M1** | Vulkan disabled; HD becomes impractical — there is no CPU fallback at HD (design §6.8) |
+| Vulkan FFV1 sustains 8 × HD realtime | PR 3, confirmed PR 12 | **M1** | The HD ceiling moves; GPU sizing and possibly the encoder choice change. Stop before PR 5. **Currently blocked by F6: the encoder crashes before any rate can be measured.** |
+| Vulkan FFV1 round-trips bit-exact | PR 1 | **M1** | Vulkan disabled; HD becomes impractical — there is no CPU fallback at HD (design §6.8). **Unmeasurable until F6 clears** — a crash is a stronger negative than a mismatch |
+| Vulkan encoder accepts the Phase 1 rasters | **answered 2026-08-21** | — | **Partly no.** 720-wide SD is refused at level 3 (F6). SD is CPU-only; HD is unaffected by this particular constraint |
 | Staging sustains rates with cache exhausted | PR 2, confirmed PR 7 | M1, M2 | Different drive class, or stripe wider |
 | One slice count suits both backends | PR 3 | M1 | Per-backend slice tuning in the spec model — cheap, but it must be modelled |
 

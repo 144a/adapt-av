@@ -1,0 +1,14 @@
+{
+  "$comment": "Single source of truth for the pinned FFmpeg build. Read by tools/fetch-ffmpeg.ps1, CI, and the Station Qualification report. Changing this file is a deliberate act: see third_party/ffmpeg/PINNED.md.",
+  "schema_version": 1,
+  "version": "n9.0.1-6-g9d4ca21220",
+  "release": "9.0.1",
+  "source": "BtbN/FFmpeg-Builds",
+  "tag": "autobuild-2026-08-21-13-40",
+  "url": "https://github.com/BtbN/FFmpeg-Builds/releases/download/autobuild-2026-08-21-13-40/ffmpeg-n9.0.1-6-g9d4ca21220-win64-gpl-shared-9.0.zip",
+  "sha256": "52d6d3bd85a8f8c6a1946d63fc6537d4507422d13af2769ee2317efa794bafdc",
+  "size_bytes": 76435195,
+  "pinned_on": "2026-08-21T00:00:00Z",
+  "required_encoders": ["ffv1", "ffv1_vulkan"],
+  "required_hwaccels": ["vulkan"]
+}
