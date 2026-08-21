@@ -189,6 +189,25 @@ what that produced. **The spec changes first, then the code** (`CLAUDE.md`).
   `-slices_h` / `-slices_v`. The spec already calls slice count a per-backend tuning
   parameter; this is the concrete shape that takes.
 
+**F8 — The spec's CLI form silently drops colour primaries and field order.** *(new,
+2026-08-21 — full detail in `findings/2026-08-21-colorimetry-tagging.md`)*
+**The highest-severity finding so far.** Writing `01-…` §2's tagging literally as output
+options on an FFV1/Matroska encode produces a file where `color_primaries` is `unknown`,
+`color_trc` is absent, and **`field_order` reads `progressive` for interlaced NTSC** —
+while `colorspace` and aspect land correctly, so nothing looks obviously wrong. Through
+the `setparams` filter, on the identical source, all of them land.
+
+The two tags that vanish are the two the specs name as most dangerous: field dominance
+("invisible until someone deinterlaces") and the BT.601/BT.709 confusion. The command
+exits 0 and the picture is fine — this is `06-agent-guardrails.md` §1's opening example
+happening for real.
+
+Consequences: `01-…` §2 needs a note that the CLI form shows intent, not a working
+incantation. PR 5 must set colour properties **on each `AVFrame`, not only on the
+`AVCodecContext`**, or it reproduces the bug in Rust. And the golden-file test must
+assert tags **read back out of the file**, never that the right flags were passed — a
+test written against the inputs would be green today on a wrongly-tagged master.
+
 ---
 
 ## 5. The pull requests
