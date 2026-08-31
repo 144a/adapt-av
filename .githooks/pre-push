@@ -1,0 +1,46 @@
+#!/bin/sh
+# Pre-push gate. Install once per clone:
+#
+#   git config core.hooksPath .githooks
+#
+# Fast local mirror of the CI gate (docs/spec/07-testing-requirements.md section 3.1).
+# Bypassable with --no-verify for genuine emergencies; CI is the layer that is not.
+#
+# SCAFFOLD: extend with the coverage ratchet once a baseline exists (Phase 1).
+
+set -e
+
+if [ ! -f Cargo.toml ]; then
+    exit 0
+fi
+
+echo "pre-push: cargo fmt --check"
+cargo fmt --all --check
+
+echo "pre-push: cargo clippy -D warnings"
+cargo clippy --workspace --all-targets -- -D warnings
+
+echo "pre-push: cargo test"
+cargo test --workspace
+
+# --- Golden-file guard -----------------------------------------------------
+# A golden encoding expectation may only change alongside the spec that dictates it.
+# Without this, an incorrect "fix" gets ratified by updating the expectation to match.
+RANGE="origin/main...HEAD"
+if git rev-parse --verify --quiet origin/main >/dev/null; then
+    CHANGED=$(git diff --name-only "$RANGE")
+    if echo "$CHANGED" | grep -q '^tests/golden/'; then
+        if ! echo "$CHANGED" | grep -q '^docs/spec/01-encoding-parameters\.md$'; then
+            echo ""
+            echo "BLOCKED: golden encoding files changed without a change to"
+            echo "         docs/spec/01-encoding-parameters.md"
+            echo ""
+            echo "Encoding parameters are archival constraints, not defaults. If an"
+            echo "expectation is wrong, the spec is wrong -- fix the spec first and say"
+            echo "why. See docs/spec/06-agent-guardrails.md section 2.1."
+            exit 1
+        fi
+    fi
+fi
+
+echo "pre-push: ok"
