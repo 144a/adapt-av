@@ -25,3 +25,9 @@ Thumbs.db
 desktop.ini
 .vs/
 *.user
+
+# Claude Code local state. Hooks and settings.json are committed; these are not.
+# worktrees/ holds live git worktrees plus their own fetched FFmpeg binaries (~180 MB) —
+# committing it would nest a checkout inside the repo.
+/.claude/worktrees/
+.claude/settings.local.json
