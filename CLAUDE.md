@@ -116,6 +116,7 @@ Enforcement: pre-push hook (`git config core.hooksPath .githooks`), a `Stop` hoo
 - **Don't build ahead.** Later phases are deliberately unspecified — the specs for them will be written when the preceding phase's results are known.
 - **If a spec is wrong, fix the spec first**, then the code. A code change that contradicts a spec silently is the worst outcome.
 - **Report blocked risks loudly.** Phase 1 in particular exists to falsify hardware assumptions; a negative result reported early is the deliverable, not a failure.
+- **Starting on a new machine, or picking up cold?** Read `docs/plan/session-handoff.md` first. It records what is actually built versus specified, and which measured facts in the delivery plan describe a *specific box* rather than the current one.
 
 ## Commands
 
